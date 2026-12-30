@@ -224,6 +224,27 @@ esac
 	}
 }
 
+func TestRunDevicesEmpty(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "adb")
+	script := `#!/bin/sh
+[ "$*" = "devices -l" ] || exit 1
+printf 'List of devices attached\n'
+`
+	if err := os.WriteFile(path, []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	var output, diagnostic bytes.Buffer
+	if err := run(t.Context(), []string{"-adb", path, "devices"}, &output, &diagnostic); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := output.String(), "No ADB devices found. Connect the phone by USB and approve USB debugging.\n"; got != want {
+		t.Errorf("stdout = %q, want %q", got, want)
+	}
+	if diagnostic.Len() != 0 {
+		t.Errorf("unexpected stderr: %q", diagnostic.String())
+	}
+}
+
 func TestSelectedADBList(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "adb")
